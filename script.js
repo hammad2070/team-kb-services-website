@@ -58,8 +58,12 @@ form.addEventListener("submit", async (event) => {
       throw new Error("Submission API is not available.");
     }
 
+    const result = await response.json();
+
     form.reset();
-    formNote.textContent = "Merci! Nous avons recu votre demande. Un courriel de confirmation a ete envoye.";
+    formNote.textContent = result.customerAcknowledgmentSent
+      ? "Merci! Nous avons recu votre demande. Un courriel de confirmation a ete envoye."
+      : "Merci! Nous avons recu votre demande. L'equipe vous contactera bientot.";
   } catch (error) {
     formNote.textContent = "Le formulaire local n'est pas connecte. Votre application courriel va s'ouvrir.";
     window.location.href = buildMailto(data);

@@ -126,6 +126,8 @@ GOOGLE_SHEET_NAME=Leads
 
 You can get a Resend API key from `https://resend.com`. For best delivery, verify `teamkbservices.com` in Resend before using `quotes@teamkbservices.com`.
 
+During early testing with `onboarding@resend.dev`, Resend may block customer acknowledgment emails to other addresses. The website still accepts the form as long as the owner notification email succeeds. After the real domain is verified in Resend, customer acknowledgments can go to any customer email.
+
 To set up Google Sheets:
 
 1. Create a Google Cloud project.

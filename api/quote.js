@@ -132,6 +132,16 @@ async function sendEmail({ to, subject, html, replyTo }) {
   }
 }
 
+async function runOptionalTask(task, label) {
+  try {
+    await task();
+    return { label, ok: true };
+  } catch (error) {
+    console.error(`${label} failed`, error);
+    return { label, ok: false };
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -167,24 +177,34 @@ export default async function handler(req, res) {
   `;
 
   try {
-    await Promise.all([
-      appendToGoogleSheet(data),
-      sendEmail({
-        to: process.env.OWNER_EMAIL,
-        subject: `New quote request - ${data.service}`,
-        html: ownerHtml,
-        replyTo: data.email,
-      }),
-      sendEmail({
-        to: data.email,
-        subject: `Thanks for contacting Team KB Services regarding ${data.service}`,
-        html: customerHtml,
-        replyTo: process.env.OWNER_EMAIL,
-      }),
+    await sendEmail({
+      to: process.env.OWNER_EMAIL,
+      subject: `New quote request - ${data.service}`,
+      html: ownerHtml,
+      replyTo: data.email,
+    });
+
+    const [sheetResult, acknowledgmentResult] = await Promise.all([
+      runOptionalTask(() => appendToGoogleSheet(data), "google_sheets"),
+      runOptionalTask(
+        () =>
+          sendEmail({
+            to: data.email,
+            subject: `Thanks for contacting Team KB Services regarding ${data.service}`,
+            html: customerHtml,
+            replyTo: process.env.OWNER_EMAIL,
+          }),
+        "customer_acknowledgment"
+      ),
     ]);
 
-    return res.status(200).json({ ok: true });
+    return res.status(200).json({
+      ok: true,
+      savedToGoogleSheets: sheetResult.ok,
+      customerAcknowledgmentSent: acknowledgmentResult.ok,
+    });
   } catch (error) {
-    return res.status(502).json({ error: "Email delivery failed" });
+    console.error("Owner notification failed", error);
+    return res.status(502).json({ error: "Owner email delivery failed" });
   }
 }
